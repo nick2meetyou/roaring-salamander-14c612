@@ -53,7 +53,7 @@ function App(){
  const set=(key,value)=>setForm(f=>({...f,[key]:value}))
  return <div className="app">
   <header className="hero">
-   <div className="seal">✹</div><div className="hero-title"><h1>สรุปการขนส่งข้อสอบ (ขาไป) · 12 หน่วยสอบ</h1><p>กองบัญชาการศึกษา · ต้นทางโรงพิมพ์ พระประแดง · ข้อมูล GPS Teletec และ GPS Shadow (ไปรษณีย์ไทย)</p></div>
+   <div className="seal">✹</div><div className="hero-title"><h1>สรุปการขนส่งปัญหาข้อสอบ</h1><p>กองบัญชาการศึกษา · ต้นทางโรงพิมพ์ พระประแดง · ข้อมูล GPS Teletec และ GPS Shadow (ไปรษณีย์ไทย)</p></div>
    <div className="clock"><small>ข้อมูล ณ</small><strong>{formatThaiTime(lastSavedAt)}</strong><span>{formatThaiDate(lastSavedAt)} · ปรับปรุง {formatThaiTime(lastSavedAt)}</span></div>
   </header>
   <section className="stats">

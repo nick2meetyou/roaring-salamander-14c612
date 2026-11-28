@@ -41,7 +41,9 @@ function App(){
  useEffect(()=>{ if(!supabase) return; (async()=>{ setBusy(true); const {data,error}=await supabase.from('transport_units').select('*').order('scheduled_departure'); if(!error && data?.length){setRows(data);setLastSavedAt(latestTimestamp(data));setRemote(true)} else if(error){setMessage('เชื่อมต่อ Supabase ไม่สำเร็จ: '+error.message)} setBusy(false) })() },[])
  useEffect(()=>{ if(!remote) localStorage.setItem(STORE_KEY,JSON.stringify(rows)) },[rows,remote])
  const stats=useMemo(()=>({departed:rows.filter(r=>r.actual_departure).length,traveling:rows.filter(r=>r.status==='กำลังเดินทาง').length,rest:rows.filter(r=>r.status==='อยู่ระหว่างพักรถ').length,arrived:rows.filter(r=>r.status==='ถึงที่หมาย').length,stops:rows.reduce((a,r)=>a+num(r.stops),0)}),[rows])
- const visible=useMemo(()=>rows.filter(r=>[r.unit,r.destination,r.registration,r.status,r.status_detail].join(' ').toLowerCase().includes(query.toLowerCase())&&(filter==='ทั้งหมด'||r.status===filter)),[rows,query,filter])
+ const visible=useMemo(()=>rows
+  .filter(r=>[r.unit,r.destination,r.registration,r.status,r.status_detail].join(' ').toLowerCase().includes(query.toLowerCase())&&(filter==='ทั้งหมด'||r.status===filter))
+  .sort((first,second)=>Number(second.unit?.trim()==='ภ.9')-Number(first.unit?.trim()==='ภ.9')),[rows,query,filter])
  const openAdd=()=>{setForm(blank());setIsEdit(false);setModal(true)}
  const openEdit=r=>{setForm({...r});setIsEdit(true);setModal(true)}
  async function save(e){e.preventDefault();const savedAt=new Date();const next={...form,id:form.id||crypto.randomUUID(),delay_minutes:num(form.delay_minutes),stops:num(form.stops),gps_delay_minutes:num(form.gps_delay_minutes),updated_at:savedAt.toISOString()};setBusy(true);setMessage('');if(supabase){const {error}=await supabase.from('transport_units').upsert(next);if(error){setMessage('บันทึกไม่สำเร็จ: '+error.message);setBusy(false);return}setRemote(true)}setRows(old=>isEdit?old.map(r=>r.id===next.id?next:r):[...old,next]);setLastSavedAt(savedAt);setModal(false);setBusy(false);setMessage('บันทึกข้อมูลเรียบร้อย')}

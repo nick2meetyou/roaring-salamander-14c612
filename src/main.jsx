@@ -20,10 +20,17 @@ const initialSettings = {
 }
 const clone = v => JSON.parse(JSON.stringify(v))
 const initialState = () => ({ sheets: { outbound: clone(imported.outbound), return: { title: '', subtitle: '', headers: [], rows: [] } }, settings: clone(initialSettings), savedAt: new Date().toISOString() })
+const normalizeSettings = settings => {
+  const next = { ...initialSettings, ...settings }
+  if (['การขนส่งข้อสอบ (ขาไป)', 'สรุปการขนส่งข้อสอบ (ขาไป) · 12 หน่วยสอบ'].includes(next.outboundTitle)) {
+    next.outboundTitle = initialSettings.outboundTitle
+  }
+  return next
+}
 const fmtTime = value => new Intl.DateTimeFormat('th-TH',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Bangkok'}).format(new Date(value)).replace(':','.')+' น.'
 const fmtDate = value => new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'short',year:'2-digit',timeZone:'Asia/Bangkok'}).format(new Date(value))
 function App(){
- const [state,setState] = useState(()=>{try{return JSON.parse(localStorage.getItem(LOCAL_KEY))||initialState()}catch{return initialState()}})
+ const [state,setState] = useState(()=>{try{const saved=JSON.parse(localStorage.getItem(LOCAL_KEY));return saved?{...saved,settings:normalizeSettings(saved.settings)}:initialState()}catch{return initialState()}})
  const [tab,setTab] = useState('outbound')
  const [query,setQuery] = useState('')
  const [modal,setModal] = useState(false)
@@ -51,7 +58,7 @@ function App(){
    ])
    if(cancelled){return}
    if(r.error||s.error){setMessage('Supabase ยังไม่ได้ตั้งค่าตารางใหม่ กรุณารันไฟล์ supabase.sql เวอร์ชันนี้: '+(r.error?.message||s.error?.message));setBusy(false);return}
-   if(r.data?.length){const next=initialState();{const key='outbound';const loaded=r.data.filter(x=>x.sheet_key===key).map(x=>({id:x.id,order:x.row_order,data:x.row_data||{}}));if(loaded.length)next.sheets[key].rows=loaded.sort((a,b)=>a.order-b.order)}if(s.data?.settings)next.settings={...next.settings,...s.data.settings};if(s.data?.saved_at)next.savedAt=s.data.saved_at;setState(next);setRemote(true)}
+   if(r.data?.length){const next=initialState();{const key='outbound';const loaded=r.data.filter(x=>x.sheet_key===key).map(x=>({id:x.id,order:x.row_order,data:x.row_data||{}}));if(loaded.length)next.sheets[key].rows=loaded.sort((a,b)=>a.order-b.order)}if(s.data?.settings)next.settings=normalizeSettings(s.data.settings);if(s.data?.saved_at)next.savedAt=s.data.saved_at;setState(next);setRemote(true)}
    else {const seed=[];for(const key of ['outbound'])for(const row of state.sheets[key].rows)seed.push({id:row.id,sheet_key:key,row_order:row.order,row_data:row.data,updated_at:state.savedAt});const {error}=await supabase.from('transport_dashboard_rows').upsert(seed);if(error)setMessage('โหลดข้อมูลตั้งต้นไม่สำเร็จ: '+error.message);else {await supabase.from('transport_dashboard_settings').upsert({id:1,settings:state.settings,saved_at:state.savedAt});setRemote(true)}}
    setBusy(false)
   })()
